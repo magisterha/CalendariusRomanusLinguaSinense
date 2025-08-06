@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>羅馬曆法互動指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: The application is designed as an interactive "Calendar Explorer". The core structure includes: 1) A header with the title. 2) A control section with a dropdown menu to select a month, which is the main interaction point. 3) A dynamic display area that updates based on the selection, showing the selected month's details and a grid-based calendar view. 4) A bar chart visualizing the length of all months for easy comparison. 5) A static, detailed explanation section at the bottom describing how the Roman calendar system works (Kalends, Nones, Ides, and backward counting). This structure was chosen to transform a dense, static table into a focused, explorable experience. It guides the user from a general overview to specific details, making the complex information digestible and promoting active learning over passive reading. -->
+    <!-- Visualization & Content Choices: 1) Report Info: Month names and their specific day-naming conventions. Goal: Allow focused exploration of one month at a time. Viz/Method: Interactive Calendar Grid (HTML/Tailwind) populated by JS. Interaction: A dropdown `<select>` menu triggers a JS function to dynamically render the chosen month's calendar. Justification: This is far more intuitive and less overwhelming than a single, massive table. 2) Report Info: The number of days in each month. Goal: Provide a quick visual comparison of month lengths. Viz/Method: Vertical Bar Chart. Interaction: Hover tooltips show exact day counts. Justification: A chart communicates relative lengths more effectively than a list of numbers. Library: Chart.js (Canvas). 3) Report Info: The complex rules of Roman day counting. Goal: Provide foundational knowledge. Viz/Method: Static, well-formatted text block. Interaction: None. Justification: This critical information needs to be permanently accessible for reference. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800">
+
+    <div class="container mx-auto p-4 sm:p-6 md:p-8 max-w-6xl">
+
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-amber-800">羅馬曆法互動指南</h1>
+            <p class="mt-2 text-lg text-stone-600">一個探索古羅馬計時方式的工具</p>
+        </header>
+
+        <main>
+            <!-- Controls Section -->
+            <section id="controls" class="mb-8 p-6 bg-white rounded-xl shadow-md">
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <label for="month-select" class="text-xl font-medium text-stone-700">選擇一個月份來探索：</label>
+                    <select id="month-select" class="w-full sm:w-auto bg-stone-100 border-2 border-stone-300 text-stone-900 text-lg rounded-lg focus:ring-amber-600 focus:border-amber-600 block p-3">
+                        <option value="martius">Martius (三月)</option>
+                        <option value="aprilis">Aprilis (四月)</option>
+                        <option value="maius">Maius (五月)</option>
+                        <option value="iunius">Iunius (六月)</option>
+                        <option value="iulius">Iulius (七月)</option>
+                        <option value="augustus">Augustus (八月)</option>
+                        <option value="september">September (九月)</option>
+                        <option value="october">October (十月)</option>
+                        <option value="november">November (十一月)</option>
+                        <option value="december">December (十二月)</option>
+                        <option value="ianuarius">Ianuarius (一月)</option>
+                        <option value="februarius">Februarius (二月)</option>
+                    </select>
+                </div>
+            </section>
+
+            <!-- Dynamic Display Section -->
+            <section id="calendar-display" class="mb-8 p-6 bg-white rounded-xl shadow-md">
+                <div id="month-info" class="text-center mb-6 pb-4 border-b-2 border-stone-200">
+                    <!-- JS will populate this -->
+                </div>
+                <div id="calendar-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-3">
+                    <!-- JS will populate this -->
+                </div>
+            </section>
+            
+            <!-- Chart Section -->
+            <section id="chart-section" class="mb-8 p-6 bg-white rounded-xl shadow-md">
+                <h2 class="text-2xl font-bold text-center text-amber-800 mb-4">各月份天數比較</h2>
+                <p class="text-center text-stone-600 mb-6">此圖表顯示了羅馬曆（改革後）中每個月的天數，可以快速比較它們的長度。</p>
+                <div class="chart-container">
+                    <canvas id="monthDaysChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Explanation Section -->
+            <section id="explanation" class="p-6 bg-amber-50 border-l-4 border-amber-600 rounded-r-xl">
+                <h2 class="text-2xl font-bold text-amber-800 mb-4">羅馬日曆如何運作？</h2>
+                <div class="space-y-4 text-stone-700">
+                    <p>古羅馬人計算日期的方式與我們今天非常不同。他們不是從1數到30或31，而是使用三個關鍵的參考日，並從這些日期<strong class="text-amber-900">倒數</strong>。</p>
+                    <div>
+                        <h3 class="text-xl font-semibold text-amber-900">三個主要參考日：</h3>
+                        <ul class="list-disc list-inside mt-2 space-y-1">
+                            <li><strong class="font-medium">Kalendis (朔日)</strong>: 每個月的第1天。這是「calendar」(日曆)一詞的來源。</li>
+                            <li><strong class="font-medium">Nonis (望日)</strong>: 通常是第5天，但在三月、五月、七月和十月是第7天。</li>
+                            <li><strong class="font-medium">Idibus (上弦/下弦日)</strong>: 通常是第13天，但在三月、五月、七月和十月是第15天。</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold text-amber-900">計數方法：</h3>
+                        <ul class="list-disc list-inside mt-2 space-y-1">
+                            <li>這三個參考日本身用它們的名字來稱呼 (例如 "Idibus Martiis" 是三月15日)。</li>
+                            <li>緊接在參考日<strong class="font-medium">前一天</strong>的日子被稱為 "Pridie" (前夕)。例如，"Pridie Idus Martias" 是三月14日。</li>
+                            <li>所有其他日期都是透過<strong class="font-medium">倒數</strong>到<strong class="font-medium">下一個</strong>參考日來計算的。羅馬人使用<strong class="font-medium">包含式計數法</strong>，這意味著他們在計數時會包含起始日。例如，"ante diem III Kalendas Aprilis" (四月朔日前的第三天) 不是4月1日減去3天。它實際上是3月30日，因為計數是：4月1日 (1), 3月31日 (2), 3月30日 (3)。</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+    </div>
+
+    <script>
+        const calendarData = {
+            martius: {
+                name: "Martius (三月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第7天，Idibus 在第15天。",
+                dates: ["KALENDIS", "VI a.d. Nonas", "V a.d. Nonas", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVII a.d. Kal. Apriles", "XVI a.d. Kal. Apriles", "XV a.d. Kal. Apriles", "XIV a.d. Kal. Apriles", "XIII a.d. Kal. Apriles", "XII a.d. Kal. Apriles", "XI a.d. Kal. Apriles", "X a.d. Kal. Apriles", "IX a.d. Kal. Apriles", "VIII a.d. Kal. Apriles", "VII a.d. Kal. Apriles", "VI a.d. Kal. Apriles", "V a.d. Kal. Apriles", "IV a.d. Kal. Apriles", "III a.d. Kal. Apriles", "Pridie Kal. Apriles"]
+            },
+            aprilis: {
+                name: "Aprilis (四月)",
+                days: 30,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVIII a.d. Kal. Maias", "XVII a.d. Kal. Maias", "XVI a.d. Kal. Maias", "XV a.d. Kal. Maias", "XIV a.d. Kal. Maias", "XIII a.d. Kal. Maias", "XII a.d. Kal. Maias", "XI a.d. Kal. Maias", "X a.d. Kal. Maias", "IX a.d. Kal. Maias", "VIII a.d. Kal. Maias", "VII a.d. Kal. Maias", "VI a.d. Kal. Maias", "V a.d. Kal. Maias", "IV a.d. Kal. Maias", "III a.d. Kal. Maias", "Pridie Kal. Maias"]
+            },
+            maius: {
+                name: "Maius (五月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第7天，Idibus 在第15天。",
+                dates: ["KALENDIS", "VI a.d. Nonas", "V a.d. Nonas", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVII a.d. Kal. Iunias", "XVI a.d. Kal. Iunias", "XV a.d. Kal. Iunias", "XIV a.d. Kal. Iunias", "XIII a.d. Kal. Iunias", "XII a.d. Kal. Iunias", "XI a.d. Kal. Iunias", "X a.d. Kal. Iunias", "IX a.d. Kal. Iunias", "VIII a.d. Kal. Iunias", "VII a.d. Kal. Iunias", "VI a.d. Kal. Iunias", "V a.d. Kal. Iunias", "IV a.d. Kal. Iunias", "III a.d. Kal. Iunias", "Pridie Kal. Iunias"]
+            },
+            iunius: {
+                name: "Iunius (六月)",
+                days: 30,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVIII a.d. Kal. Iulias", "XVII a.d. Kal. Iulias", "XVI a.d. Kal. Iulias", "XV a.d. Kal. Iulias", "XIV a.d. Kal. Iulias", "XIII a.d. Kal. Iulias", "XII a.d. Kal. Iulias", "XI a.d. Kal. Iulias", "X a.d. Kal. Iulias", "IX a.d. Kal. Iulias", "VIII a.d. Kal. Iulias", "VII a.d. Kal. Iulias", "VI a.d. Kal. Iulias", "V a.d. Kal. Iulias", "IV a.d. Kal. Iulias", "III a.d. Kal. Iulias", "Pridie Kal. Iulias"]
+            },
+            iulius: {
+                name: "Iulius (七月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第7天，Idibus 在第15天。",
+                dates: ["KALENDIS", "VI a.d. Nonas", "V a.d. Nonas", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVII a.d. Kal. Augustas", "XVI a.d. Kal. Augustas", "XV a.d. Kal. Augustas", "XIV a.d. Kal. Augustas", "XIII a.d. Kal. Augustas", "XII a.d. Kal. Augustas", "XI a.d. Kal. Augustas", "X a.d. Kal. Augustas", "IX a.d. Kal. Augustas", "VIII a.d. Kal. Augustas", "VII a.d. Kal. Augustas", "VI a.d. Kal. Augustas", "V a.d. Kal. Augustas", "IV a.d. Kal. Augustas", "III a.d. Kal. Augustas", "Pridie Kal. Augustas"]
+            },
+            augustus: {
+                name: "Augustus (八月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XIX a.d. Kal. Septembres", "XVIII a.d. Kal. Septembres", "XVII a.d. Kal. Septembres", "XVI a.d. Kal. Septembres", "XV a.d. Kal. Septembres", "XIV a.d. Kal. Septembres", "XIII a.d. Kal. Septembres", "XII a.d. Kal. Septembres", "XI a.d. Kal. Septembres", "X a.d. Kal. Septembres", "IX a.d. Kal. Septembres", "VIII a.d. Kal. Septembres", "VII a.d. Kal. Septembres", "VI a.d. Kal. Septembres", "V a.d. Kal. Septembres", "IV a.d. Kal. Septembres", "III a.d. Kal. Septembres", "Pridie Kal. Septembres"]
+            },
+            september: {
+                name: "September (九月)",
+                days: 30,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVIII a.d. Kal. Octobres", "XVII a.d. Kal. Octobres", "XVI a.d. Kal. Octobres", "XV a.d. Kal. Octobres", "XIV a.d. Kal. Octobres", "XIII a.d. Kal. Octobres", "XII a.d. Kal. Octobres", "XI a.d. Kal. Octobres", "X a.d. Kal. Octobres", "IX a.d. Kal. Octobres", "VIII a.d. Kal. Octobres", "VII a.d. Kal. Octobres", "VI a.d. Kal. Octobres", "V a.d. Kal. Octobres", "IV a.d. Kal. Octobres", "III a.d. Kal. Octobres", "Pridie Kal. Octobres"]
+            },
+            october: {
+                name: "October (十月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第7天，Idibus 在第15天。",
+                dates: ["KALENDIS", "VI a.d. Nonas", "V a.d. Nonas", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVII a.d. Kal. Novembres", "XVI a.d. Kal. Novembres", "XV a.d. Kal. Novembres", "XIV a.d. Kal. Novembres", "XIII a.d. Kal. Novembres", "XII a.d. Kal. Novembres", "XI a.d. Kal. Novembres", "X a.d. Kal. Novembres", "IX a.d. Kal. Novembres", "VIII a.d. Kal. Novembres", "VII a.d. Kal. Novembres", "VI a.d. Kal. Novembres", "V a.d. Kal. Novembres", "IV a.d. Kal. Novembres", "III a.d. Kal. Novembres", "Pridie Kal. Novembres"]
+            },
+            november: {
+                name: "November (十一月)",
+                days: 30,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVIII a.d. Kal. Decembres", "XVII a.d. Kal. Decembres", "XVI a.d. Kal. Decembres", "XV a.d. Kal. Decembres", "XIV a.d. Kal. Decembres", "XIII a.d. Kal. Decembres", "XII a.d. Kal. Decembres", "XI a.d. Kal. Decembres", "X a.d. Kal. Decembres", "IX a.d. Kal. Decembres", "VIII a.d. Kal. Decembres", "VII a.d. Kal. Decembres", "VI a.d. Kal. Decembres", "V a.d. Kal. Decembres", "IV a.d. Kal. Decembres", "III a.d. Kal. Decembres", "Pridie Kal. Decembres"]
+            },
+            december: {
+                name: "December (十二月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XIX a.d. Kal. Ianuarias", "XVIII a.d. Kal. Ianuarias", "XVII a.d. Kal. Ianuarias", "XVI a.d. Kal. Ianuarias", "XV a.d. Kal. Ianuarias", "XIV a.d. Kal. Ianuarias", "XIII a.d. Kal. Ianuarias", "XII a.d. Kal. Ianuarias", "XI a.d. Kal. Ianuarias", "X a.d. Kal. Ianuarias", "IX a.d. Kal. Ianuarias", "VIII a.d. Kal. Ianuarias", "VII a.d. Kal. Ianuarias", "VI a.d. Kal. Ianuarias", "V a.d. Kal. Ianuarias", "IV a.d. Kal. Ianuarias", "III a.d. Kal. Ianuarias", "Pridie Kal. Ianuarias"]
+            },
+            ianuarius: {
+                name: "Ianuarius (一月)",
+                days: 31,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XIX a.d. Kal. Februarias", "XVIII a.d. Kal. Februarias", "XVII a.d. Kal. Februarias", "XVI a.d. Kal. Februarias", "XV a.d. Kal. Februarias", "XIV a.d. Kal. Februarias", "XIII a.d. Kal. Februarias", "XII a.d. Kal. Februarias", "XI a.d. Kal. Februarias", "X a.d. Kal. Februarias", "IX a.d. Kal. Februarias", "VIII a.d. Kal. Februarias", "VII a.d. Kal. Februarias", "VI a.d. Kal. Februarias", "V a.d. Kal. Februarias", "IV a.d. Kal. Februarias", "III a.d. Kal. Februarias", "Pridie Kal. Februarias"]
+            },
+            februarius: {
+                name: "Februarius (二月)",
+                days: 28,
+                info: "Kalendis 在第1天，Nonis 在第5天，Idibus 在第13天。閏年時會增加一天。",
+                dates: ["KALENDIS", "IV a.d. Nonas", "III a.d. Nonas", "Pridie Nonas", "NONIS", "VIII a.d. Idus", "VII a.d. Idus", "VI a.d. Idus", "V a.d. Idus", "IV a.d. Idus", "III a.d. Idus", "Pridie Idus", "IDIBUS", "XVI a.d. Kal. Martias", "XV a.d. Kal. Martias", "XIV a.d. Kal. Martias", "XIII a.d. Kal. Martias", "XII a.d. Kal. Martias", "XI a.d. Kal. Martias", "X a.d. Kal. Martias", "IX a.d. Kal. Martias", "VIII a.d. Kal. Martias", "VII a.d. Kal. Martias", "VI a.d. Kal. Martias", "V a.d. Kal. Martias", "IV a.d. Kal. Martias", "III a.d. Kal. Martias", "Pridie Kal. Martias"]
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const monthSelect = document.getElementById('month-select');
+            const monthInfoDiv = document.getElementById('month-info');
+            const calendarGrid = document.getElementById('calendar-grid');
+
+            function updateCalendar(monthKey) {
+                const monthData = calendarData[monthKey];
+
+                monthInfoDiv.innerHTML = `
+                    <h2 class="text-3xl font-bold text-amber-800">${monthData.name}</h2>
+                    <p class="mt-1 text-lg text-stone-600">總共有 ${monthData.days} 天。</p>
+                    <p class="mt-1 text-md text-stone-500">${monthData.info}</p>
+                `;
+
+                calendarGrid.innerHTML = '';
+                for (let i = 0; i < monthData.days; i++) {
+                    const dayCard = document.createElement('div');
+                    dayCard.className = 'p-3 bg-stone-100 rounded-lg shadow-sm text-center transition-transform transform hover:scale-105';
+                    
+                    const dayNumber = document.createElement('div');
+                    dayNumber.className = 'text-2xl font-bold text-amber-700';
+                    dayNumber.textContent = i + 1;
+                    
+                    const romanDate = document.createElement('div');
+                    romanDate.className = 'text-xs text-stone-600 mt-1';
+                    romanDate.textContent = monthData.dates[i] || '';
+
+                    dayCard.appendChild(dayNumber);
+                    dayCard.appendChild(romanDate);
+                    calendarGrid.appendChild(dayCard);
+                }
+            }
+
+            monthSelect.addEventListener('change', (e) => {
+                updateCalendar(e.target.value);
+            });
+
+            updateCalendar('martius');
+
+            const ctx = document.getElementById('monthDaysChart').getContext('2d');
+            const chartLabels = Object.values(calendarData).map(m => m.name);
+            const chartDataPoints = Object.values(calendarData).map(m => m.days);
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        label: '天數',
+                        data: chartDataPoints,
+                        backgroundColor: 'rgba(180, 83, 9, 0.6)',
+                        borderColor: 'rgba(180, 83, 9, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#44403c'
+                            },
+                            grid: {
+                                color: '#e7e5e4'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                color: '#44403c'
+                            },
+                             grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#292524',
+                            titleFont: {
+                                size: 16
+                            },
+                            bodyFont: {
+                                size: 14
+                            },
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: ${context.raw} 天`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
